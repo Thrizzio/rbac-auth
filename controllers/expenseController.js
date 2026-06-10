@@ -1,4 +1,5 @@
 import Expense from '../models/Expense.js';
+ 
 
 // @desc    Get all expenses
 // @route   GET /api/expenses
@@ -35,6 +36,15 @@ export const createExpense = async (req, res) => {
 // @access  Protected (Gap 4 — No ownership check)
 export const updateExpense = async (req, res) => {
   // ❌ Any user can update any expense — no check: expense.submittedBy === req.user.userId
+
+  const expense = await Expense.findById(req.params.id)
+  const isOwner = expense.submittedBy.toString() === req.user.userId
+  const isPrivileged = ['manager', 'admin'].includes(req.user.role)
+
+if (!isOwner && !isPrivileged) {
+  return res.status(403).json({ message: 'You can only modify your own expenses.' })
+}
+
   const expense = await Expense.findByIdAndUpdate(req.params.id, req.body, { new: true });
   res.json(expense);
 };
@@ -67,6 +77,15 @@ export const rejectExpense = async (req, res) => {
 // @route   DELETE /api/expenses/:id
 // @access  Protected (Should be admin-only)
 export const deleteExpense = async (req, res) => {
+
+  const expense = await Expense.findById(req.params.id)
+  const isOwner = expense.submittedBy.toString() === req.user.userId
+  const isPrivileged = ['manager', 'admin'].includes(req.user.role)
+
+if (!isOwner && !isPrivileged) {
+  return res.status(403).json({ message: 'You can only modify your own expenses.' })
+}
+
   const expense = await Expense.findByIdAndDelete(req.params.id);
   res.json({ message: 'Expense removed' });
 };
